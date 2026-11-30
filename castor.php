@@ -23,7 +23,9 @@ if (!file_exists(__DIR__ . '/vendor/autoload.php')) {
     run(['composer', 'install', '-o'], new Context());
 }
 
-require_once __DIR__ . '/vendor/autoload.php';
+$loader = require_once __DIR__ . '/vendor/autoload.php';
+$loader->unregister();
+$loader->register(false);
 
 // Every task lives in the ".castor" directory, one file per namespace.
 import(__DIR__ . '/.castor');
