@@ -135,6 +135,8 @@ function buildIfNeeded(): void
 function wasmStack(): Stack
 {
     return Stack::named('website')
+        // Keep config.platform.php of website/composer.json and the PHP of
+        // .github/workflows/website.yml in step with this version
         ->php('8.6.0')
         // What the library, Twig and league/commonmark require
         ->extensions('ctype', 'dom', 'filter', 'libxml', 'mbstring')

@@ -166,11 +166,17 @@ jobs:
         run: git diff --exit-code -- src/Vocabularies/Generated
 
   ci:
-    name: Test with PHP ${{ matrix.php-version }}
+    name: Test with PHP ${{ matrix.php-version }}${{ matrix.dependencies == 'lowest' && ' (lowest dependencies)' || '' }}
     strategy:
       fail-fast: false
       matrix:
-        php-version: ["8.4", "8.5"]
+        php-version: ["8.4", "8.5", "8.6"]
+        dependencies: ["highest"]
+        # The root composer.lock is not committed: without this row, the lower
+        # bounds of composer.json would never be installed
+        include:
+          - php-version: "8.4"
+            dependencies: "lowest"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -197,9 +203,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
-          key: composer-${{ runner.os }}-${{ matrix.php-version }}-${{ hashFiles('composer.json', 'tools/*/composer.lock') }}
+          key: composer-${{ runner.os }}-${{ matrix.php-version }}-${{ matrix.dependencies }}-${{ hashFiles('composer.json', 'tools/*/composer.lock') }}
           restore-keys: |
-            composer-${{ runner.os }}-${{ matrix.php-version }}-
+            composer-${{ runner.os }}-${{ matrix.php-version }}-${{ matrix.dependencies }}-
 
       - name: Cache QA tooling vendors
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -220,7 +226,12 @@ jobs:
         run: composer validate --strict
 
       - name: Install dependencies
+        if: matrix.dependencies == 'highest'
         run: composer install --prefer-dist --no-progress
+
+      - name: Install the lowest dependencies
+        if: matrix.dependencies == 'lowest'
+        run: composer update --prefer-lowest --prefer-stable --prefer-dist --no-progress
 
       - name: Check platform requirements
         run: composer check-platform-reqs
@@ -233,24 +244,32 @@ jobs:
         run: castor qa:phpunit:prepare --force --ref main
 
       - name: Run the tests with coverage
+        if: matrix.dependencies == 'highest'
         run: castor qa:phpunit:coverage
 
+      # No coverage nor benchmarks here: the PHP 8.4 row with the highest
+      # dependencies already uploads them, under the same artifact names
+      - name: Run the tests
+        if: matrix.dependencies == 'lowest'
+        run: castor qa:phpunit:run
+
       - name: Upload coverage report
+        if: matrix.dependencies == 'highest'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-clover-php${{ matrix.php-version }}
           path: var/cache/coverage/clover.xml
 
       - name: Download the benchmark fixtures (weekly)
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' && matrix.dependencies == 'highest'
         run: castor qa:phpunit:download-fixtures
 
       - name: Run the benchmarks (weekly, for the record)
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' && matrix.dependencies == 'highest'
         run: castor qa:bench:all
 
       - name: Upload benchmark reports
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' && matrix.dependencies == 'highest'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: benchmark-reports-php${{ matrix.php-version }}

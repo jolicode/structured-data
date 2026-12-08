@@ -197,7 +197,13 @@ class ExtractorResilienceTest extends TestCase
             ) {
             }
 
-            public function log($level, string|\Stringable $message, array $context = []): void
+            /**
+             * $message is typed here only: psr/log 1, which composer.json allows, has no
+             * native type for it, and PHP refuses a narrower parameter than the interface's.
+             *
+             * @param string|\Stringable $message
+             */
+            public function log($level, $message, array $context = []): void
             {
                 if (\Psr\Log\LogLevel::WARNING === $level) {
                     ($this->storeWarning)((string) $message);
