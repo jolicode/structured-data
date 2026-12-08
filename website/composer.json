@@ -16,7 +16,7 @@
     }
   ],
   "require": {
-    "php": "^8.5",
+    "php": "^8.6",
     "jolicode/structured-data": "dev-main@dev",
     "league/commonmark": "^2.9",
     "twig/twig": "^3.8"
@@ -27,6 +27,9 @@
     }
   },
   "config": {
+    "platform": {
+      "php": "8.6.0"
+    },
     "sort-packages": true
   }
 }
