@@ -226,7 +226,7 @@ final class HtmlSourceLocator
     {
         $this->pairElements();
 
-        if (null === $this->elementTags || !$this->elementTags->offsetExists($element)) {
+        if (!$this->elementTags->offsetExists($element)) {
             return null;
         }
 
